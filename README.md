@@ -1,73 +1,55 @@
-# Veloura – My Lip Lab
+# Son của tui (My Lip Lab) – Veloura
 
-Tính năng đặc trưng **My Lip Lab** của website Veloura (Wix Studio, gói Free):
-khách hàng tự phối màu son từ bảng màu có sẵn, xem màu mô phỏng ngay, lưu thiết kế,
-gửi yêu cầu đặt son và theo dõi trạng thái đơn. Admin quản lý đơn và thiết kế trên trang riêng.
+Tính năng đặc trưng số 3 của website **Veloura** (Wix Studio + Velo): khách **tự phối màu son**, xem mô phỏng ngay, đặt tên, khắc chữ lên vỏ, lưu thiết kế và **thêm vào giỏ hàng chung** của web để thanh toán cùng các sản phẩm khác. Kèm một **trang quản trị riêng** cho tính năng.
 
-- Trang khách: `/my-lip-lab`
-- Trang quản trị: `/lip-lab-admin` (ẩn khỏi menu, chỉ admin)
+> Tên cũ trong code và giao diện vẫn là "My Lip Lab". Tên mới của tính năng là "Son của tui".
 
-## Kiến trúc
+- Website: https://velourabeautyshop1.wixstudio.com/veloura
+- Trang quản trị riêng: `/lip-lab-admin`
+- Repo trang quản trị tổng của web (đơn hàng, kho, doanh thu): `nhbthy-dev/admin_veloura`
+
+## Cấu trúc repo
 
 ```
-[Giao diện – iframe Embed HTML]  ⇄ postMessage ⇄  [Code trang Velo]  →  CMS LipDesigns (quyền author)
-                                                       │
-                                                       └→ [Backend web module]  →  CMS LipOrderRequests (chỉ Admin)
+src/
+├── pages/
+│   ├── son-cua-tui.js          Code trang Son của tui (iframe #lipFrame)
+│   └── lip-lab-admin.js        Code trang Lip Lab Admin (iframe #lipAdminFrame)
+├── backend/
+│   ├── lipLab.web.js           Đơn son của khách (đọc đơn Wix), yêu cầu đặt son cũ
+│   ├── shop.web.js             Thêm son tự phối vào giỏ hàng Wix + thông báo của khách
+│   ├── lipThumbnail.js         Vẽ ảnh PNG thỏi son theo màu, tải lên Media Manager
+│   ├── lipLabAdmin.web.js      Dữ liệu cho trang quản trị riêng
+│   └── adminAuth.js            assertAdmin() – bản sao, dùng chung với admin_veloura
+├── public/
+│   └── lipMix.js               Công thức trộn màu dùng chung frontend + backend
+└── embeds/
+    ├── son-cua-tui-ui.html     Giao diện khách (dán vào phần tử Embed HTML)
+    └── lip-lab-admin-ui.html   Giao diện quản trị (dán vào phần tử Embed HTML)
+docs/
+├── LUONG-HOAT-DONG.md          Luồng hoạt động chi tiết
+└── TIEN-DO.md                  Tiến độ thực hiện, việc còn lại
 ```
 
-- **Giao diện** chạy trong phần tử *Embed code* (iframe), không gọi trực tiếp được API Wix.
-- **Code trang** làm trung gian: nhận tin nhắn từ iframe, đọc/ghi CMS, gọi backend, gửi kết quả về.
-- **Backend** (`*.web.js`) chạy trên máy chủ Wix: kiểm tra đăng nhập/quyền, tự tính lại màu và giá,
-  ghi đơn bằng `suppressAuth`.
-- **`public/lipMix.js`** chứa công thức trộn màu dùng chung cho frontend và backend.
-- Đăng nhập dùng chung tài khoản thành viên của website (`wix-members-frontend`).
+## Cài đặt trên Wix
 
-## Cấu trúc thư mục
+| Thành phần | Nơi đặt |
+|---|---|
+| `src/pages/son-cua-tui.js` | Khung code của trang Son của tui |
+| `src/pages/lip-lab-admin.js` | Khung code của trang Lip Lab Admin |
+| `src/backend/*`, `src/public/*` | Mục Backend / Public trong bảng Code |
+| `src/embeds/*.html` | Phần tử **Embed HTML** (ID `lipFrame` / `lipAdminFrame`) → Edit Code |
+| Gói npm | `pngjs` (cho `lipThumbnail.js`) |
 
-| File | Đặt ở đâu trong Wix | Vai trò |
+### Collection CMS
+
+| Collection | Vai trò | Quyền |
 |---|---|---|
-| `iframe/lipLab-giaodien.html` | Embed code trên trang **My Lip Lab**, ID `lipFrame` | Giao diện khách: phối màu, Son của tôi, Đơn đặt son |
-| `iframe/lipLabAdmin-giaodien.html` | Embed code trên trang **Lip Lab Admin**, ID `lipAdminFrame` | Giao diện quản trị: thống kê, lọc/tìm đơn, đổi trạng thái, xem thiết kế |
-| `public/lipMix.js` | Public → `lipMix.js` | Đọc bảng màu, kiểm tra và tính công thức, giá |
-| `backend/lipLab.web.js` | Backend → web module `lipLab` | Gửi đơn, lấy đơn của tôi, hủy đơn (SiteMember) |
-| `backend/lipLabAdmin.web.js` | Backend → web module `lipLabAdmin` | Lấy toàn bộ đơn/thiết kế, cập nhật đơn (Admin) |
-| `page/MyLipLab-page.js` | Code trang My Lip Lab | Trung gian iframe ⇄ CMS/backend cho khách |
-| `page/LipLabAdmin-page.js` | Code trang Lip Lab Admin | Trung gian iframe ⇄ backend admin |
+| `LipPalette` | Bảng màu: `title`, `hex`, `type` (`base`/`mix`), `active`, `sortOrder` | Ai cũng đọc |
+| `LipFinishes` | Chất son: `key` (matte/satin/gloss), `title`, `description`, `extraPrice` | Ai cũng đọc |
+| `LipDesigns` | Thiết kế của khách: `title`, `baseColor`, `mixRecipe`, `intensity`, `finish`, `resultHex`, `engravingEnabled`, `engravingText` | Site member author |
+| `LipOrderRequests` | Yêu cầu đặt son kiểu cũ (trước khi dùng giỏ hàng) | Chỉ backend |
 
-## CMS collections
+### Sản phẩm Wix Stores
 
-| Collection | Field chính | Quyền |
-|---|---|---|
-| `LipPalette` | title, hex, type (`base`/`mix`), sortOrder, active | Xem: Anyone · Sửa: Admin |
-| `LipFinishes` | title, key (`matte`/`satin`/`gloss`), description, extraPrice | Xem: Anyone · Sửa: Admin |
-| `LipDesigns` | title, baseColor (Reference → LipPalette), mixRecipe (JSON), intensity, finish, resultHex | Thêm: Site member · Xem/sửa/xóa: Site member author |
-| `LipOrderRequests` | orderCode, title, resultHex, recipeText, finish, quantity, unitPrice, customerName, phone, address, note, status, adminNote, memberId | Chỉ Admin (khách ghi qua backend) |
-
-Trạng thái đơn: `Mới → Đã xác nhận → Đang pha → Đã giao` (hoặc `Hủy`). Khách chỉ hủy được đơn `Mới`.
-
-## Công thức trộn màu
-
-Trung bình có trọng số theo kênh R, G, B:
-
-```
-màu = màuNền × (100 − tổng%)/100 + Σ màuPhối × %phối/100
-```
-
-Mỗi màu phối 0/10/20/30%, tổng tối đa 50%. Độ đậm: Nhạt = +25% trắng, Vừa = giữ nguyên, Đậm = +20% đen.
-Chất son (lì/satin/bóng) mô phỏng bằng lớp gradient trắng trong suốt phủ lên màu.
-
-## Bảo mật và giới hạn
-
-- Backend tự tính lại màu/giá bằng `buildRecipe()`, không tin dữ liệu gửi từ trình duyệt.
-- Đơn được lọc theo `memberId`: mỗi khách chỉ thấy đơn của mình.
-- Hàm quản trị khai báo `Permissions.Admin`.
-- Mỗi khách lưu tối đa 20 thiết kế, tối đa 5 đơn đang chờ (tiết kiệm hạn mức 10.000 item CMS của gói Free).
-- Gói Free không có thanh toán online: đơn là *yêu cầu đặt*, thanh toán tiền mặt khi nhận hàng.
-
-## Cài đặt nhanh
-
-1. Tạo 4 collection như bảng trên và nhập bảng màu.
-2. Tạo trang `my-lip-lab` và `lip-lab-admin`, thêm phần tử *Embed code*, dán file HTML tương ứng, đặt đúng ID.
-3. Tạo `public/lipMix.js` và 2 web module backend, dán code.
-4. Dán code trang vào từng trang, Xuất bản.
-5. Chỉnh màu giao diện bằng các biến CSS ở đầu file HTML (`--primary`, `--ink`, `--line`…).
+"Son My Lip Lab – màu tự phối": product `884b99b2-90a9-45c9-9fb0-a1c00084e758`, variant `de7f2df4-73ff-45e2-b596-23fb66c0fbe1`, giá 299.000đ, có ô chữ tự do **"Thông tin son tự phối"**.

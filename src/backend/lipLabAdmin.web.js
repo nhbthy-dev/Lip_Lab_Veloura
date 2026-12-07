@@ -1,11 +1,13 @@
 // ============================================================
 // backend/lipLabAdmin.web.js — BACKEND TRANG QUẢN TRỊ MY LIP LAB
-// Mọi hàm dùng Permissions.Admin: CHỈ chủ site / cộng tác viên quản trị
-// mới gọi được. Khách thường gọi sẽ bị Wix từ chối ngay.
+// Mọi hàm mở cho thành viên đã đăng nhập (Permissions.SiteMember),
+// nhưng dòng đầu mỗi hàm gọi assertAdmin(): chỉ đúng tài khoản admin
+// (adminveloura4@gmail.com) mới chạy tiếp, còn lại bị từ chối.
 // ============================================================
 import { Permissions, webMethod } from 'wix-web-module';
 import wixData from 'wix-data';
 import { loadCatalog, buildRecipe } from 'public/lipMix.js';
+import { assertAdmin } from 'backend/adminAuth';            // MỚI
 
 const ORDERS = 'LipOrderRequests';
 const DESIGNS = 'LipDesigns';
@@ -13,7 +15,9 @@ const AUTH = { suppressAuth: true };
 const STATUSES = ['Mới', 'Đã xác nhận', 'Đang pha', 'Đã giao', 'Hủy'];
 
 // ---------- 1. Lấy toàn bộ đơn + thiết kế ----------
-export const adminGetLipData = webMethod(Permissions.Admin, async () => {
+export const adminGetLipData = webMethod(Permissions.SiteMember, async () => {   // ĐỔI
+  await assertAdmin();                                                            // MỚI
+
   const [ordersRes, designsRes, catalog] = await Promise.all([
     wixData.query(ORDERS).descending('_createdDate').limit(1000).find(AUTH),
     wixData.query(DESIGNS).descending('_createdDate').limit(1000).find(AUTH),
@@ -59,7 +63,9 @@ export const adminGetLipData = webMethod(Permissions.Admin, async () => {
 });
 
 // ---------- 2. Cập nhật trạng thái + ghi chú gửi khách ----------
-export const adminUpdateLipOrder = webMethod(Permissions.Admin, async (orderId, status, adminNote) => {
+export const adminUpdateLipOrder = webMethod(Permissions.SiteMember, async (orderId, status, adminNote) => {   // ĐỔI
+  await assertAdmin();                                                                                          // MỚI
+
   if (!STATUSES.includes(status)) return { ok: false, message: 'Trạng thái không hợp lệ.' };
   const order = await wixData.get(ORDERS, String(orderId), AUTH);
   if (!order) return { ok: false, message: 'Không tìm thấy đơn.' };
